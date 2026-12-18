@@ -35,6 +35,8 @@ public class MapTest {
         testBidiRemoveAndRemoveByValue();
         testBidiInverseViewSync();
         testBidiNullsAndComparators();
+        testEquivalentKeys();
+        testRejectedValue();
         testBidiStressConsistency();
 
         System.out.println("\nРезультат: пройдено " + passed + ", провалено " + failed);
@@ -478,6 +480,38 @@ public class MapTest {
         }
         check("BidiMap: put(null, v) бросает NPE", nullKeyThrows);
         check("BidiMap: put(k, null) бросает NPE", nullValueThrows);
+    }
+
+    private static void testEquivalentKeys() {
+        MyBidiTreeMap<String, String> map = new MyBidiTreeMap<>(
+                String.CASE_INSENSITIVE_ORDER, String.CASE_INSENSITIVE_ORDER);
+        map.put("Alex", "Guest");
+        check("При замене возвращается прежняя роль", "Guest".equals(map.put("alex", "Editor")));
+        check("Оба дерева хранят одно имя", map.keys().equals(List.of("Alex"))
+                && "Alex".equals(map.getKey("editor")) && map.isConsistent());
+        map.put("Sam", "EDITOR");
+        check("При переносе роли оба направления показывают одно значение",
+                !map.containsKey("alex") && map.size() == 1
+                && map.values().equals(map.inverse().keys()) && map.isConsistent());
+        map.inverse().put("editor", "Bob");
+        check("Обратное обновление сохраняет согласованность",
+                !map.containsKey("Sam") && map.isConsistent() && map.values().equals(map.inverse().keys()));
+    }
+
+    private static void testRejectedValue() {
+        Comparator<String> roles = (a, b) -> {
+            if (a.isBlank() || b.isBlank()) throw new IllegalArgumentException();
+            return a.compareTo(b);
+        };
+        MyBidiTreeMap<String, String> map = new MyBidiTreeMap<>(String.CASE_INSENSITIVE_ORDER, roles);
+        map.put("Alex", "Guest");
+        try {
+            map.put("alex", " ");
+            check("Пустая роль отклонена", false);
+        } catch (IllegalArgumentException expected) {
+            check("Ошибка сравнения не меняет связь", "Guest".equals(map.get("Alex"))
+                    && "Alex".equals(map.getKey("Guest")) && map.isConsistent());
+        }
     }
 
     private static void testBidiStressConsistency() {

@@ -28,27 +28,26 @@ public class MyBidiTreeMap<K, V> implements MyBidiMap<K, V> {
         Objects.requireNonNull(key, "Ключ не может быть null");
         Objects.requireNonNull(value, "Значение в BidiMap не может быть null");
 
-        V oldValue = forward.put(key, value);
-        if (oldValue != null) {
-            backward.remove(oldValue);
-        }
+        // Равные по компаратору ключи могут отличаться регистром
+        V oldValue = forward.get(key);
+        K oldKey = backward.get(value);
+        K storedKey = oldValue == null ? key : backward.get(oldValue);
+        V storedValue = oldKey == null ? value : forward.get(oldKey);
 
+        // Обе карты уже ссылаются на эту пару
+        if (oldValue == storedValue) return oldValue;
+
+        forward.put(storedKey, storedValue);
         try {
-            K oldKey = backward.put(value, key);
-            if (oldKey != null) {
-                forward.remove(oldKey);
-            }
+            backward.put(storedValue, storedKey);
         } catch (RuntimeException e) {
-            // Возвращаем оба дерева в исходное состояние, если вставка value не удалась
-            if (oldValue != null) {
-                forward.put(key, oldValue);
-                backward.put(oldValue, key);
-            } else {
-                forward.remove(key);
-            }
+            if (oldValue == null) forward.remove(storedKey);
+            else forward.put(storedKey, oldValue);
             throw e;
         }
 
+        if (oldValue != null) backward.remove(oldValue);
+        if (oldKey != null) forward.remove(oldKey);
         return oldValue;
     }
 
@@ -132,7 +131,7 @@ public class MyBidiTreeMap<K, V> implements MyBidiMap<K, V> {
         return forward.toString();
     }
 
-    // Диагностический метод для тестов: проверяет синхронность обоих деревьев
+    // Проверяем связи в обе стороны
     public boolean isConsistent() {
         if (forward.size() != backward.size()) {
             return false;
@@ -142,9 +141,12 @@ public class MyBidiTreeMap<K, V> implements MyBidiMap<K, V> {
         }
         for (K key : forward.keys()) {
             V value = forward.get(key);
-            if (value == null || !Objects.equals(backward.get(value), key)) {
+            if (value == null || backward.get(value) != key) {
                 return false;
             }
+        }
+        for (V value : backward.keys()) {
+            if (forward.get(backward.get(value)) != value) return false;
         }
         return true;
     }
