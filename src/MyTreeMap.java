@@ -1,8 +1,10 @@
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.function.Function;
 
 public class MyTreeMap<K, V> implements MyNavigableMap<K, V> {
 
@@ -32,7 +34,7 @@ public class MyTreeMap<K, V> implements MyNavigableMap<K, V> {
 
         Node<K, V> current = root;
         if (current == null) {
-            // Сразу проверяем, что ключ можно сравнивать, даже если он первый
+            // Проверяем и первый ключ
             compare(key, key);
             root = new Node<>(key, value, null);
             size = 1;
@@ -107,23 +109,22 @@ public class MyTreeMap<K, V> implements MyNavigableMap<K, V> {
 
     @Override
     public List<K> keys() {
-        List<K> result = new ArrayList<>(size);
-        for (Node<K, V> n = firstNode(); n != null; n = successor(n)) {
-            result.add(n.key);
-        }
-        return result;
+        return snapshot(Node::getKey);
     }
 
     @Override
     public List<V> values() {
-        List<V> result = new ArrayList<>(size);
-        for (Node<K, V> n = firstNode(); n != null; n = successor(n)) {
-            result.add(n.value);
-        }
-        return result;
+        return snapshot(Node::getValue);
     }
 
-    // --------------------------------------------------------- Навигация
+    private <T> List<T> snapshot(Function<Node<K, V>, T> extract) {
+        List<T> result = new ArrayList<>(size);
+        for (Node<K, V> n = firstNode(); n != null; n = successor(n)) {
+            result.add(extract.apply(n));
+        }
+        // Среди значений может быть null
+        return Collections.unmodifiableList(result);
+    }
 
     @Override
     public K firstKey() {
@@ -250,8 +251,6 @@ public class MyTreeMap<K, V> implements MyNavigableMap<K, V> {
         return sb.append('}').toString();
     }
 
-    // Вспомогательные методы для проверки балансировки в тестах
-
     public int height() {
         return calcHeight(root);
     }
@@ -265,8 +264,6 @@ public class MyTreeMap<K, V> implements MyNavigableMap<K, V> {
         }
         return validateSubtree(root, null, null) >= 0;
     }
-
-    // ------------------------------------------------- Внутренние методы
 
     private Node<K, V> getNode(K key) {
         Objects.requireNonNull(key, "Ключ не может быть null");
@@ -360,7 +357,7 @@ public class MyTreeMap<K, V> implements MyNavigableMap<K, V> {
         return candidate;
     }
 
-    // Возвращаем снимок записи, так как при удалении узлов поля внутри Node могут перезаписываться
+    // При удалении узел может сменить ключ
     private static <K, V> Entry<K, V> exportEntry(Node<K, V> node) {
         return node == null ? null : new SimpleEntry<>(node.key, node.value);
     }

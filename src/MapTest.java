@@ -16,6 +16,8 @@ public class MapTest {
         System.out.println("=== Проверка карт ===\n");
 
         testEmptyMap();
+        testSnapshots(new MyTreeMap<>());
+        testSnapshots(new MyBidiTreeMap<>());
         testPutGetAndOverwrite();
         testNullHandling();
         testSortedInsertions();
@@ -42,6 +44,27 @@ public class MapTest {
         System.out.println("\nРезультат: пройдено " + passed + ", провалено " + failed);
         if (failed > 0) {
             System.exit(1);
+        }
+    }
+
+    private static void testSnapshots(MyMap<Integer, String> map) {
+        map.put(2, "B");
+        map.put(1, "A");
+        List<Integer> keys = map.keys();
+        List<String> values = map.values();
+        map.clear();
+        check("Снимки сохраняют порядок после очистки карты",
+                keys.equals(List.of(1, 2)) && values.equals(List.of("A", "B")));
+        check("Список ключей защищен от изменений", rejectsClear(keys));
+        check("Список значений защищен от изменений", rejectsClear(values));
+    }
+
+    private static boolean rejectsClear(List<?> list) {
+        try {
+            list.clear();
+            return false;
+        } catch (UnsupportedOperationException expected) {
+            return true;
         }
     }
 
