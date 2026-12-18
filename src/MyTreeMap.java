@@ -5,6 +5,7 @@ import java.util.ConcurrentModificationException;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.function.Function;
 
 public class MyTreeMap<K, V> implements MyNavigableMap<K, V> {
@@ -92,11 +93,18 @@ public class MyTreeMap<K, V> implements MyNavigableMap<K, V> {
 
     @Override
     public V remove(K key) {
+        return remove(key, value -> {});
+    }
+
+    V remove(K key, Consumer<? super V> beforeDelete) {
         Node<K, V> target = getNode(key);
         if (target == null) {
             return null;
         }
         V oldValue = target.value;
+        long expectedVersion = version;
+        beforeDelete.accept(oldValue);
+        if (version != expectedVersion) throw new ConcurrentModificationException();
         deleteNode(target);
         return oldValue;
     }
