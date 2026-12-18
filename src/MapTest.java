@@ -52,7 +52,13 @@ public class MapTest {
         map.put(1, "A");
         List<Integer> keys = map.keys();
         List<String> values = map.values();
-        map.clear();
+        List<String> entries = new ArrayList<>();
+        map.forEach((key, value) -> {
+            entries.add(key + "=" + value);
+            map.remove(key);
+        });
+        check("При удалении во время обхода пары не теряются",
+                map.isEmpty() && entries.equals(List.of("1=A", "2=B")));
         check("Снимки сохраняют порядок после очистки карты",
                 keys.equals(List.of(1, 2)) && values.equals(List.of("A", "B")));
         check("Список ключей защищен от изменений", rejectsClear(keys));
@@ -122,6 +128,7 @@ public class MapTest {
         check("remove(null) бросает NPE", removeFailed);
 
         map.put("empty", null);
+        check("Снимок сохраняет null", map.values().size() == 1 && map.values().getFirst() == null);
         check("null-значение допускается: containsKey == true", map.containsKey("empty"));
         check("null-значение допускается: get == null", map.get("empty") == null);
         check("удаление ключа с null-значением возвращает null", map.remove("empty") == null);

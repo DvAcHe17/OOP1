@@ -16,9 +16,9 @@ public class Main {
     private static void showRoles(String name, MyMap<Integer, String> roles) {
         roles.put(20, "Редактор");
         roles.put(10, "Администратор");
-        System.out.println("\n" + name + " до повтора: " + roles);
+        System.out.println("\n" + name + ": назначаем роль администратора ключам 10 и 30 по очереди");
         roles.put(30, "Администратор");
-        System.out.println("После повтора роли: " + roles);
+        roles.forEach((key, role) -> System.out.println(key + " => " + role));
         System.out.println("Остался ключ 10: " + (roles.containsKey(10) ? "да" : "нет"));
     }
 }
