@@ -1,6 +1,7 @@
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.ConcurrentModificationException;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -14,6 +15,7 @@ public class MyTreeMap<K, V> implements MyNavigableMap<K, V> {
     private final Comparator<? super K> comparator;
     private Node<K, V> root;
     private int size;
+    private long version;
 
     public MyTreeMap() {
         this(null);
@@ -30,43 +32,56 @@ public class MyTreeMap<K, V> implements MyNavigableMap<K, V> {
 
     @Override
     public V put(K key, V value) {
-        Objects.requireNonNull(key, "Ключ не может быть null");
+        return new Change(key, value, null).apply();
+    }
 
-        Node<K, V> current = root;
-        if (current == null) {
-            // Проверяем и первый ключ
-            compare(key, key);
-            root = new Node<>(key, value, null);
-            size = 1;
-            return null;
-        }
+    // Все сравнения выполняем до записи в дерево
+    final class Change {
+        private final long expectedVersion = version;
+        private final Node<K, V> obsolete;
+        private final Node<K, V> match;
+        private final Node<K, V> parent;
+        private final boolean left;
+        private final K key;
+        private final V value;
 
-        int cmp;
-        Node<K, V> parent;
-        do {
-            parent = current;
-            cmp = compare(key, current.key);
-            if (cmp < 0) {
-                current = current.left;
-            } else if (cmp > 0) {
-                current = current.right;
-            } else {
-                V oldValue = current.value;
-                current.value = value;
-                return oldValue;
+        Change(K key, V value, K obsoleteKey) {
+            this.key = Objects.requireNonNull(key, "Ключ не может быть null");
+            this.value = value;
+            obsolete = obsoleteKey == null ? null : getNode(obsoleteKey);
+            Node<K, V> current = root;
+            Node<K, V> last = null;
+            int cmp = 0;
+            if (current == null) compare(key, key);
+            while (current != null) {
+                cmp = compare(key, current.key);
+                if (cmp == 0) break;
+                last = current;
+                current = cmp < 0 ? current.left : current.right;
             }
-        } while (current != null);
-
-        Node<K, V> newNode = new Node<>(key, value, parent);
-        if (cmp < 0) {
-            parent.left = newNode;
-        } else {
-            parent.right = newNode;
+            match = current;
+            parent = last;
+            left = cmp < 0;
         }
 
-        fixAfterInsertion(newNode);
-        size++;
-        return null;
+        V apply() {
+            if (version != expectedVersion) throw new ConcurrentModificationException();
+            version++;
+            V previous = null;
+            if (match != null) {
+                previous = match.value;
+                match.value = value;
+            } else {
+                Node<K, V> node = new Node<>(key, value, parent);
+                if (parent == null) root = node;
+                else if (left) parent.left = node;
+                else parent.right = node;
+                fixAfterInsertion(node);
+                size++;
+            }
+            if (obsolete != null && obsolete != match) deleteNode(obsolete);
+            return previous;
+        }
     }
 
     @Override
@@ -103,6 +118,7 @@ public class MyTreeMap<K, V> implements MyNavigableMap<K, V> {
 
     @Override
     public void clear() {
+        version++;
         root = null;
         size = 0;
     }
@@ -516,6 +532,7 @@ public class MyTreeMap<K, V> implements MyNavigableMap<K, V> {
     }
 
     private void deleteNode(Node<K, V> p) {
+        version++;
         size--;
 
         if (p.left != null && p.right != null) {
