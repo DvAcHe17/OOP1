@@ -39,6 +39,7 @@ public class MapTest {
         testBidiNullsAndComparators();
         testEquivalentKeys();
         testRejectedValue();
+        testOverflowDuringReplacement();
         testBidiStressConsistency();
 
         System.out.println("\nРезультат: пройдено " + passed + ", провалено " + failed);
@@ -541,6 +542,20 @@ public class MapTest {
         } catch (IllegalArgumentException expected) {
             check("Ошибка сравнения не меняет связь", "Guest".equals(map.get("Alex"))
                     && "Alex".equals(map.getKey("Guest")) && map.isConsistent());
+        }
+    }
+
+    private static void testOverflowDuringReplacement() {
+        MyBidiTreeMap<Integer, Integer> map = new MyBidiTreeMap<>(null, Math::subtractExact);
+        map.put(1, -2_000_000_000);
+        for (int i = 2; i <= 7; i++) map.put(i, 100_000_000 * (i - 2));
+        try {
+            map.put(1, 600_000_000);
+            check("Старая связь удалена без повторного сравнения",
+                    map.size() == 7 && map.get(1) == 600_000_000 && map.isConsistent());
+        } catch (ArithmeticException expected) {
+            check("При переполнении исходная пара сохранена",
+                    map.size() == 7 && map.get(1) == -2_000_000_000 && map.isConsistent());
         }
     }
 

@@ -37,17 +37,11 @@ public class MyBidiTreeMap<K, V> implements MyBidiMap<K, V> {
         // Обе карты уже ссылаются на эту пару
         if (oldValue == storedValue) return oldValue;
 
-        forward.put(storedKey, storedValue);
-        try {
-            backward.put(storedValue, storedKey);
-        } catch (RuntimeException e) {
-            if (oldValue == null) forward.remove(storedKey);
-            else forward.put(storedKey, oldValue);
-            throw e;
-        }
-
-        if (oldValue != null) backward.remove(oldValue);
-        if (oldKey != null) forward.remove(oldKey);
+        // Записываем только после проверки обеих сторон
+        var direct = forward.new Change(storedKey, storedValue, oldKey);
+        var reverse = backward.new Change(storedValue, storedKey, oldValue);
+        direct.apply();
+        reverse.apply();
         return oldValue;
     }
 
