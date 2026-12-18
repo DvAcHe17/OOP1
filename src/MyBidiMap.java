@@ -6,6 +6,6 @@ public interface MyBidiMap<K, V> extends MyMap<K, V> {
 
     K removeByValue(V value);
 
-    // Обратное представление (значение -> ключ), синхронизированное с основной картой
+    // Обе стороны меняют одни и те же данные
     MyBidiMap<V, K> inverse();
 }

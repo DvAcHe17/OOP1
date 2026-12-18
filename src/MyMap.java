@@ -1,4 +1,7 @@
+import java.util.Iterator;
 import java.util.List;
+import java.util.Objects;
+import java.util.function.BiConsumer;
 
 public interface MyMap<K, V> {
 
@@ -21,9 +24,18 @@ public interface MyMap<K, V> {
 
     void clear();
 
-    // Возвращает ключи в порядке обхода дерева
+    // Снимок ключей в порядке обхода
     List<K> keys();
 
-    // Возвращает значения в порядке соответствующих им ключей
+    // Значения идут в том же порядке
     List<V> values();
+
+    // Изменения в обработчике не влияют на текущий обход
+    default void forEach(BiConsumer<? super K, ? super V> action) {
+        Objects.requireNonNull(action);
+        Iterator<V> values = values().iterator();
+        for (K key : keys()) {
+            action.accept(key, values.next());
+        }
+    }
 }
