@@ -1,3 +1,4 @@
+// С наступающим вас!
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
@@ -13,9 +14,8 @@ public class Main {
     private static int failed = 0;
 
     public static void main(String[] args) {
-        System.out.println("=== День 4: MyBidiTreeMap — двунаправленная карта ===\n");
+        System.out.println("=== Проверка карт ===\n");
 
-        // Регрессионные тесты MyTreeMap (Дни 1–3)
         testEmptyMap();
         testPutGetAndOverwrite();
         testNullHandling();
@@ -31,7 +31,6 @@ public class Main {
         testSubMapHeadMapTailMap();
         testNavigationAgainstJdk();
 
-        // Тесты двунаправленной карты (День 4)
         testBidiBasicOperations();
         testBidiDuplicateValueReplacesOldLink();
         testBidiRemoveAndRemoveByValue();
@@ -372,8 +371,6 @@ public class Main {
                         .equals(new ArrayList<>(standard.tailMap(600, false).keySet())));
     }
 
-    // ------------------------------------------------- Тесты MyBidiTreeMap
-
     private static void testBidiBasicOperations() {
         MyBidiTreeMap<Integer, String> bidi = new MyBidiTreeMap<>();
         check("BidiMap: изначально пуста", bidi.isEmpty() && bidi.size() == 0);
@@ -401,14 +398,14 @@ public class Main {
         bidi.put(10, "Admin");
         bidi.put(20, "Editor");
 
-        // Привязываем существующее значение "Admin" к новому ключу 30 — старый ключ 10 должен удалиться
+        // Переносим роль на новый ключ
         String prev = bidi.put(30, "Admin");
         check("BidiMap: вставка нового ключа с занятым значением возвращает null", prev == null);
         check("BidiMap: старый ключ (10) автоматически удалён", !bidi.containsKey(10));
         check("BidiMap: getKey(Admin) теперь возвращает 30", Integer.valueOf(30).equals(bidi.getKey("Admin")));
         check("BidiMap: размер остался 2", bidi.size() == 2 && bidi.isConsistent());
 
-        // Перезаписываем существующий ключ 20 значением "Admin", которое уже занято ключом 30
+        // Теперь оба ключа уже заняты
         String replaced = bidi.put(20, "Admin");
         check("BidiMap: перезапись ключа возвращает его старое значение (Editor)", "Editor".equals(replaced));
         check("BidiMap: старое значение (Editor) больше не числится в карте", !bidi.containsValue("Editor"));
@@ -445,7 +442,7 @@ public class Main {
         check("BidiMap: inverse().get(OK) == 200", Integer.valueOf(200).equals(byText.get("OK")));
         check("BidiMap: inverse().getKey(404) == Not Found", "Not Found".equals(byText.getKey(404)));
 
-        // Изменяем через обратное представление и проверяем отражение в прямом
+        // Меняем карту через обратную связь
         byText.put("Created", 201);
         check("BidiMap: вставка в inverse() видна в основной карте",
                 "Created".equals(codes.get(201)) && codes.size() == 3);
