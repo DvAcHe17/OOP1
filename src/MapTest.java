@@ -40,6 +40,7 @@ public class MapTest {
         testEquivalentKeys();
         testRejectedValue();
         testOverflowDuringReplacement();
+        testRejectedRemoval();
         testBidiStressConsistency();
 
         System.out.println("\nРезультат: пройдено " + passed + ", провалено " + failed);
@@ -556,6 +557,43 @@ public class MapTest {
         } catch (ArithmeticException expected) {
             check("При переполнении исходная пара сохранена",
                     map.size() == 7 && map.get(1) == -2_000_000_000 && map.isConsistent());
+        }
+    }
+
+    private static void testRejectedRemoval() {
+        class SwitchableComparator implements Comparator<Integer> {
+            boolean reject;
+
+            @Override
+            public int compare(Integer a, Integer b) {
+                if (reject) throw new IllegalArgumentException("Сравнение отключено");
+                return a.compareTo(b);
+            }
+        }
+
+        var keys = new SwitchableComparator();
+        var values = new SwitchableComparator();
+        var map = new MyBidiTreeMap<>(keys, values);
+        map.put(1, 100);
+        map.put(2, 200);
+        values.reject = true;
+        try {
+            map.remove(1);
+            check("Ожидалась ошибка сравнения значений", false);
+        } catch (IllegalArgumentException expected) {
+            values.reject = false;
+            check("Ошибка при remove сохраняет обе стороны",
+                    map.size() == 2 && map.isConsistent() && map.get(1) == 100);
+        }
+
+        keys.reject = true;
+        try {
+            map.removeByValue(200);
+            check("Ожидалась ошибка сравнения ключей", false);
+        } catch (IllegalArgumentException expected) {
+            keys.reject = false;
+            check("Ошибка при removeByValue сохраняет обе стороны",
+                    map.size() == 2 && map.isConsistent() && map.getKey(200) == 2);
         }
     }
 

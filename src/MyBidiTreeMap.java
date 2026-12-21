@@ -58,21 +58,14 @@ public class MyBidiTreeMap<K, V> implements MyBidiMap<K, V> {
 
     @Override
     public V remove(K key) {
-        V removedValue = forward.remove(key);
-        if (removedValue != null) {
-            backward.remove(removedValue);
-        }
-        return removedValue;
+        // Если обратный поиск не удался, оба дерева останутся прежними
+        return forward.remove(key, backward::remove);
     }
 
     @Override
     public K removeByValue(V value) {
         Objects.requireNonNull(value, "Значение не может быть null");
-        K removedKey = backward.remove(value);
-        if (removedKey != null) {
-            forward.remove(removedKey);
-        }
-        return removedKey;
+        return backward.remove(value, forward::remove);
     }
 
     @Override
